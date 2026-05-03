@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="/events">Events</a></li>
+                    <li class="breadcrumb-item"><a href="/events/{{ event.id }}">{{ event.name }}</a></li>
+                    <li class="breadcrumb-item active">All Editions</li>
+                </ol>
+            </nav>
+            <h2 class="fw-bold mb-0">All Editions — {{ event.name }}</h2>
+            <p class="text-muted mb-0 mt-1">{{ editions | length }} edition{{ 's' if editions | length != 1 else '' }}, sorted by date</p>
+        </div>
+        <div>
+            <a href="/events/{{ event.id }}/new-edition" class="btn btn-outline-info me-2">
+                <i class="fa-solid fa-copy me-1"></i> New Edition
+            </a>
+            <a href="/events/{{ event.id }}" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back to Event
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            {% if editions %}
+            <div class="list-group list-group-flush">
+                {% for ed in editions %}
+                <a href="/events/{{ ed.id }}"
+                   class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-4 py-3{% if ed.id == event.id %} active{% endif %}">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <strong>{{ ed.name }}</strong>
+                            {% for tag in ed.tags %}
+                            <span class="badge rounded-pill" style="background-color: {{ tag.color }}; font-size: 0.78rem;">{{ tag.name }}</span>
+                            {% endfor %}
+                            {% if ed.id == event.id %}
+                            <span class="badge bg-primary">Current</span>
+                            {% endif %}
+                        </div>
+                        <small class="{% if ed.id == event.id %}text-white-50{% else %}text-muted{% endif %}">
+                            {% if ed.city or ed.country %}
+                            <i class="fa-solid fa-location-dot me-1"></i>{{ [ed.city, ed.country] | select | join(', ') }}
+                            {% endif %}
+                        </small>
+                    </div>
+                    <div class="text-end text-nowrap">
+                        {% if ed.start_date %}
+                        <div class="fw-semibold">{{ ed.start_date.strftime('%b %d, %Y') }}</div>
+                        {% if ed.end_date %}<small class="{% if ed.id == event.id %}text-white-50{% else %}text-muted{% endif %}">to {{ ed.end_date.strftime('%b %d, %Y') }}</small>{% endif %}
+                        {% else %}
+                        <span class="{% if ed.id == event.id %}text-white-50{% else %}text-muted{% endif %}">No date set</span>
+                        {% endif %}
+                        <div class="mt-1">
+                            {% if ed.is_past %}
+                            <span class="badge bg-secondary">Past</span>
+                            {% elif ed.is_upcoming %}
+                            <span class="badge bg-success">Upcoming</span>
+                            {% endif %}
+                            {% if ed.rating %}
+                            <span class="text-warning ms-1">
+                                {% for i in range(ed.rating) %}<i class="fa-solid fa-star fa-xs"></i>{% endfor %}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted text-center py-4 mb-0">No editions found</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script type="module">
+    const { createApp } = Vue;
+    import { message_list } from '/static/js/toaster.js';
+    createApp({
+        delimiters: ['[[', ']]'],
+        setup() { return { message_list }; }
+    }).mount('#main-container');
+</script>
+{% endblock %}

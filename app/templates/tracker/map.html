@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='leaflet/leaflet.css') }}" />
+<style>
+    #map-container { height: calc(100vh - 140px); border-radius: 12px; overflow: hidden; }
+    .map-controls {
+        position: absolute; top: 16px; right: 16px; z-index: 1000;
+        background: var(--bg-floating, #fff); padding: 12px 16px;
+        border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.15); min-width: 220px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="fw-bold mb-0">Map</h2>
+        <div class="btn-group" role="group">
+            <button class="btn btn-outline-primary btn-sm active" id="btn-all">All</button>
+            <button class="btn btn-outline-primary btn-sm" id="btn-upcoming">Upcoming</button>
+            <button class="btn btn-outline-primary btn-sm" id="btn-past">Past</button>
+        </div>
+    </div>
+    <div style="position: relative;">
+        <div id="map-container"></div>
+        <div class="map-controls">
+            <!-- Event filter -->
+            <label class="form-label fw-medium small mb-1">Filter by Event</label>
+            <select id="event-filter" class="form-select form-select-sm mb-3">
+                <option value="">— All Events —</option>
+                {% for ev in events %}
+                <option value="{{ ev.id }}">{{ ev.name }}{% if ev.start_date %} ({{ ev.start_date.year }}){% endif %}</option>
+                {% endfor %}
+            </select>
+
+            <!-- Layer toggles -->
+            <div class="form-label fw-medium small mb-1">Layers</div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="layer-events" checked>
+                <label class="form-check-label small" for="layer-events">
+                    <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#0d6efd;vertical-align:middle;margin-right:4px;"></span>Events
+                </label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="layer-hotels" checked>
+                <label class="form-check-label small" for="layer-hotels">
+                    <span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:#198754;vertical-align:middle;margin-right:4px;"></span>Hotels
+                </label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="layer-restaurants" checked>
+                <label class="form-check-label small" for="layer-restaurants">
+                    <span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:#dc3545;vertical-align:middle;margin-right:4px;"></span>Restaurants
+                </label>
+            </div>
+
+            <hr class="my-2">
+            <!-- Year filter -->
+            <label class="form-label fw-medium small mb-1">Year Filter</label>
+            <input type="range" class="form-range" id="year-slider" min="2020" max="2030" value="2030">
+            <div class="d-flex justify-content-between">
+                <small id="year-label">All years</small>
+                <small><a href="#" id="reset-year">Reset</a></small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script src="{{ url_for('static', filename='leaflet/leaflet.js') }}"></script>
+<script>
+window.addEventListener('load', function () {
+    const apiKey = '{{ current_user.api_key }}';
+    const map = L.map('map-container').setView([48.8566, 2.3522], 4);
+    L.Icon.Default.imagePath = "{{ url_for('static', filename='leaflet/images/') }}";
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors', maxZoom: 18
+    }).addTo(map);
+    setTimeout(() => map.invalidateSize(), 200);
+
+    const layerEvents      = L.layerGroup().addTo(map);
+    const layerHotels      = L.layerGroup().addTo(map);
+    const layerRestaurants = L.layerGroup().addTo(map);
+
+    let allData   = { events: [], hotels: [], restaurants: [] };
+    let filterMode = 'all';
+
+    function makeIcon(color, shape) {
+        const radius = shape === 'circle' ? '50%' : '3px';
+        return L.divIcon({
+            className: 'custom-marker',
+            html: `<div style="background:${color};width:14px;height:14px;border-radius:${radius};border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>`,
+            iconSize: [14, 14], iconAnchor: [7, 7]
+        });
+    }
+
+    function stars(rating) {
+        if (!rating) return '';
+        return '★'.repeat(rating) + '☆'.repeat(5 - rating);
+    }
+
+    function renderMarkers() {
+        layerEvents.clearLayers();
+        layerHotels.clearLayers();
+        layerRestaurants.clearLayers();
+
+        const yearVal = parseInt(document.getElementById('year-slider').value);
+        const maxYear = parseInt(document.getElementById('year-slider').max);
+        const showEvents      = document.getElementById('layer-events').checked;
+        const showHotels      = document.getElementById('layer-hotels').checked;
+        const showRestaurants = document.getElementById('layer-restaurants').checked;
+
+        // Events
+        if (showEvents) {
+            allData.events.forEach(ev => {
+                const evYear = ev.start_date ? new Date(ev.start_date).getFullYear() : null;
+                if (filterMode === 'upcoming' && !ev.is_upcoming) return;
+                if (filterMode === 'past' && ev.is_upcoming) return;
+                if (yearVal < maxYear && evYear && evYear !== yearVal) return;
+                const color = (ev.tags && ev.tags.length > 0) ? ev.tags[0].color : '#0d6efd';
+                const icon = makeIcon(color, 'circle');
+                const tags = (ev.tags || []).map(t =>
+                    `<span style="background:${t.color};color:white;padding:2px 6px;border-radius:4px;font-size:11px;">${t.name}</span>`
+                ).join(' ');
+                L.marker([ev.latitude, ev.longitude], { icon }).bindPopup(
+                    `<strong><a href="${ev.url}">${ev.name}</a></strong><br>
+                     <i class="fa-solid fa-location-dot"></i> ${[ev.city, ev.country].filter(Boolean).join(', ')}<br>
+                     ${ev.start_date || ''}<br>${tags}`
+                ).addTo(layerEvents);
+            });
+        }
+
+        // Hotels
+        if (showHotels) {
+            allData.hotels.forEach(h => {
+                L.marker([h.latitude, h.longitude], { icon: makeIcon('#198754', 'square') }).bindPopup(
+                    `<strong><i class="fa-solid fa-bed me-1"></i><a href="${h.url}">${h.name}</a></strong><br>
+                     ${[h.city, h.country].filter(Boolean).join(', ')}<br>
+                     ${stars(h.rating)}`
+                ).addTo(layerHotels);
+            });
+        }
+
+        // Restaurants
+        if (showRestaurants) {
+            allData.restaurants.forEach(r => {
+                L.marker([r.latitude, r.longitude], { icon: makeIcon('#dc3545', 'square') }).bindPopup(
+                    `<strong><i class="fa-solid fa-utensils me-1"></i><a href="${r.url}">${r.name}</a></strong><br>
+                     ${[r.city, r.country].filter(Boolean).join(', ')}<br>
+                     ${r.cuisine ? r.cuisine + '<br>' : ''}${stars(r.rating)}`
+                ).addTo(layerRestaurants);
+            });
+        }
+
+        // Fit bounds to visible markers
+        const allMarkers = [
+            ...layerEvents.getLayers(),
+            ...layerHotels.getLayers(),
+            ...layerRestaurants.getLayers()
+        ];
+        if (allMarkers.length > 0) {
+            const group = L.featureGroup(allMarkers);
+            map.fitBounds(group.getBounds().pad(0.15));
+        }
+    }
+
+    async function loadData() {
+        const eventId = document.getElementById('event-filter').value;
+        const qs = eventId ? `?event_id=${eventId}` : '';
+        try {
+            const res = await fetch(`/api/tracker/map${qs}`, { headers: { 'X-API-KEY': apiKey } });
+            allData = await res.json();
+            if (!allData || typeof allData !== 'object') allData = { events: [], hotels: [], restaurants: [] };
+        } catch (e) {
+            allData = { events: [], hotels: [], restaurants: [] };
+        }
+        renderMarkers();
+    }
+
+    // Event filter
+    document.getElementById('event-filter').addEventListener('change', loadData);
+
+    // Layer toggles
+    ['layer-events', 'layer-hotels', 'layer-restaurants'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderMarkers);
+    });
+
+    // Year slider
+    document.getElementById('year-slider').addEventListener('input', function() {
+        const val = parseInt(this.value), max = parseInt(this.max);
+        document.getElementById('year-label').textContent = val >= max ? 'All years' : val;
+        renderMarkers();
+    });
+    document.getElementById('reset-year').addEventListener('click', function(e) {
+        e.preventDefault();
+        const s = document.getElementById('year-slider');
+        s.value = s.max;
+        document.getElementById('year-label').textContent = 'All years';
+        renderMarkers();
+    });
+
+    // Timeline buttons
+    ['btn-all', 'btn-upcoming', 'btn-past'].forEach(id => {
+        document.getElementById(id).addEventListener('click', function() {
+            document.querySelectorAll('.btn-group .btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            filterMode = id.replace('btn-', '');
+            renderMarkers();
+        });
+    });
+
+    window.addEventListener('resize', () => map.invalidateSize());
+
+    loadData();
+});
+</script>
+{% endblock %}

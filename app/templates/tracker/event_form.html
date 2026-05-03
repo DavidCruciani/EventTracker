@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/events">Events</a></li>
+                    <li class="breadcrumb-item active">{{ title }}</li>
+                </ol>
+            </nav>
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h4 class="fw-bold mb-0">{{ title }}</h4>
+                </div>
+                <div class="card-body">
+                    {% if source_event %}
+                    <div class="alert alert-info d-flex align-items-center mb-3" role="alert">
+                        <i class="fa-solid fa-copy me-2"></i>
+                        Pre-filled from <a href="/events/{{ source_event.id }}" class="alert-link">{{ source_event.name }}</a>.
+                        Update the dates and any other details for the new edition.
+                    </div>
+                    {% endif %}
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label fw-medium">{{ form.name.label.text }}</label>
+                                {{ form.name(class="form-control", placeholder="Event name") }}
+                                {% for error in form.name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-medium">{{ form.description.label.text }}</label>
+                                {{ form.description(class="form-control", rows=3, placeholder="Description") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.start_date.label.text }}</label>
+                                {{ form.start_date(class="form-control", type="date") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.end_date.label.text }}</label>
+                                {{ form.end_date(class="form-control", type="date") }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-medium">{{ form.address.label.text }}</label>
+                                {{ form.address(class="form-control", placeholder="Street address") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.city.label.text }}</label>
+                                {{ form.city(class="form-control", placeholder="City") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.country.label.text }}</label>
+                                {{ form.country(class="form-control", placeholder="Country") }}
+                            </div>
+                            {{ form.latitude(type="hidden", id="latitude") }}
+                            {{ form.longitude(type="hidden", id="longitude") }}
+                            <div class="col-12">
+                                <small id="geocode-status" class="text-muted"></small>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label fw-medium">{{ form.website.label.text }}</label>
+                                {{ form.website(class="form-control", placeholder="https://...") }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">{{ form.rating.label.text }}</label>
+                                {{ form.rating(class="form-control", min=1, max=5) }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-medium">{{ form.tag_ids.label.text }}</label>
+                                {{ form.tag_ids(class="form-select", multiple=True) }}
+                                <small class="text-muted">Hold Ctrl/Cmd to select multiple</small>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-medium">{{ form.previous_edition_id.label.text }}</label>
+                                {{ form.previous_edition_id(class="form-select") }}
+                                <small class="text-muted">Link this event to a previous edition of the same event</small>
+                            </div>
+
+                            <hr>
+                            <h6 class="fw-semibold">Call for Papers</h6>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.cfp_url.label.text }}</label>
+                                {{ form.cfp_url(class="form-control", placeholder="https://...") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.cfp_deadline.label.text }}</label>
+                                {{ form.cfp_deadline(class="form-control", type="date") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.cfp_reminder_date.label.text }}</label>
+                                {{ form.cfp_reminder_date(class="form-control", type="date") }}
+                                <small class="text-muted">Get reminded before the CFP closes</small>
+                            </div>
+
+                            <div class="col-12 mt-4">
+                                <button type="submit" class="btn btn-primary me-2">
+                                    <i class="fa-solid fa-save me-1"></i> {{ form.submit.label.text }}
+                                </button>
+                                <a href="/events" class="btn btn-outline-secondary">Cancel</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+(function () {
+    const addressEl = document.getElementById('address');
+    const cityEl    = document.getElementById('city');
+    const countryEl = document.getElementById('country');
+    const latEl     = document.getElementById('latitude');
+    const lngEl     = document.getElementById('longitude');
+    const status    = document.getElementById('geocode-status');
+    const form      = addressEl ? addressEl.closest('form') : null;
+
+    let timer = null;
+
+    function geocode() {
+        const parts = [
+            addressEl ? addressEl.value.trim() : '',
+            cityEl    ? cityEl.value.trim()    : '',
+            countryEl ? countryEl.value.trim() : ''
+        ].filter(Boolean);
+        if (parts.length === 0) return Promise.resolve();
+
+        status.textContent = 'Detecting location…';
+        status.className = 'text-muted small';
+
+        return fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(parts.join(', '))}&format=json&limit=1`, {
+            headers: { 'Accept-Language': 'en' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data && data.length > 0) {
+                latEl.value = parseFloat(data[0].lat).toFixed(6);
+                lngEl.value = parseFloat(data[0].lon).toFixed(6);
+                status.textContent = `📍 ${data[0].display_name.split(',').slice(0, 3).join(',')}`;
+                status.className = 'text-success small';
+            } else {
+                status.textContent = 'Location not found.';
+                status.className = 'text-warning small';
+            }
+        })
+        .catch(() => {
+            status.textContent = 'Geocoding failed.';
+            status.className = 'text-danger small';
+        });
+    }
+
+    function schedule() {
+        clearTimeout(timer);
+        timer = setTimeout(geocode, 800);
+    }
+
+    [addressEl, cityEl, countryEl].forEach(el => {
+        if (el) el.addEventListener('blur', schedule);
+    });
+
+    // On submit: if coordinates are missing, geocode first then re-submit
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            if (!latEl.value || !lngEl.value) {
+                e.preventDefault();
+                clearTimeout(timer);
+                geocode().then(() => form.submit());
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

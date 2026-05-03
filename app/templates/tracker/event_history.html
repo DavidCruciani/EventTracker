@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="/events">Events</a></li>
+                    <li class="breadcrumb-item"><a href="/events/{{ event.id }}">{{ event.name }}</a></li>
+                    <li class="breadcrumb-item active">History</li>
+                </ol>
+            </nav>
+            <h2 class="fw-bold mb-0">History</h2>
+        </div>
+        <a href="/events/{{ event.id }}" class="btn btn-outline-secondary">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to Event
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            {% if history %}
+            <div class="timeline-list">
+                {% for entry in history %}
+                <div class="list-group-item border-start-0 border-end-0 px-4 py-3{% if loop.first %} border-top-0{% endif %}">
+                    <div class="d-flex align-items-start">
+                        <div class="me-3 mt-1">
+                            {% if entry.action == 'created' %}
+                                <span class="badge bg-success rounded-circle p-2"><i class="fa-solid fa-plus fa-xs"></i></span>
+                            {% elif entry.action == 'updated' %}
+                                <span class="badge bg-primary rounded-circle p-2"><i class="fa-solid fa-pen fa-xs"></i></span>
+                            {% elif entry.action == 'deleted' %}
+                                <span class="badge bg-danger rounded-circle p-2"><i class="fa-solid fa-trash fa-xs"></i></span>
+                            {% elif entry.action == 'registered' %}
+                                <span class="badge bg-info rounded-circle p-2"><i class="fa-solid fa-user-plus fa-xs"></i></span>
+                            {% elif entry.action == 'unregistered' %}
+                                <span class="badge bg-warning rounded-circle p-2"><i class="fa-solid fa-user-minus fa-xs"></i></span>
+                            {% elif entry.action in ['hotel_added', 'hotel_updated', 'hotel_removed'] %}
+                                <span class="badge bg-secondary rounded-circle p-2"><i class="fa-solid fa-hotel fa-xs"></i></span>
+                            {% elif entry.action in ['restaurant_added', 'restaurant_updated', 'restaurant_removed'] %}
+                                <span class="badge bg-secondary rounded-circle p-2"><i class="fa-solid fa-utensils fa-xs"></i></span>
+                            {% else %}
+                                <span class="badge bg-secondary rounded-circle p-2"><i class="fa-solid fa-circle-info fa-xs"></i></span>
+                            {% endif %}
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div>
+                                    <strong class="text-capitalize">{{ entry.action | replace('_', ' ') }}</strong>
+                                    {% if entry.user %}
+                                        <span class="text-muted">by {{ entry.user.username() }}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if entry.parsed_snapshot %}
+                                    <a href="/events/{{ event.id }}/history/{{ entry.id }}"
+                                       class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                       title="View full event snapshot at this point">
+                                        <i class="fa-solid fa-eye fa-xs me-1"></i>View snapshot
+                                    </a>
+                                    {% endif %}
+                                    <small class="text-muted">
+                                        <i class="fa-regular fa-clock me-1"></i>
+                                        {{ entry.timestamp.strftime('%b %d, %Y at %H:%M') }}
+                                    </small>
+                                </div>
+                            </div>
+
+                            {% if entry.parsed_changes %}
+                                {% if entry.action == 'updated' %}
+                                <div class="mt-2">
+                                    <table class="table table-sm table-bordered mb-0" style="font-size: 0.85rem;">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="width: 20%;">Field</th>
+                                                <th style="width: 40%;">Previous</th>
+                                                <th style="width: 40%;">New</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for field, vals in entry.parsed_changes.items() %}
+                                            <tr>
+                                                <td class="fw-semibold">{{ field }}</td>
+                                                <td class="text-danger">{{ vals.old if vals is mapping else vals }}</td>
+                                                <td class="text-success">{{ vals.new if vals is mapping else '' }}</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% elif entry.action in ['registered', 'unregistered'] %}
+                                <div class="mt-1">
+                                    <span class="text-muted small">
+                                        {% for key, val in entry.parsed_changes.items() %}
+                                            {{ key }}: <strong>{{ val }}</strong>{% if not loop.last %}, {% endif %}
+                                        {% endfor %}
+                                    </span>
+                                </div>
+                                {% elif entry.action == 'deleted' %}
+                                <div class="mt-1">
+                                    <span class="text-muted small">Event: <strong>{{ entry.parsed_changes.get('Name', '') }}</strong></span>
+                                </div>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted text-center py-4 mb-0">No history recorded yet</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script type="module">
+    const { createApp } = Vue;
+    import { message_list } from '/static/js/toaster.js';
+    createApp({
+        delimiters: ['[[', ']]'],
+        setup() { return { message_list }; }
+    }).mount('#main-container');
+</script>
+{% endblock %}

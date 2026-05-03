@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">My Submissions</h2>
+            <p class="text-muted mb-0">Track your CFP submissions</p>
+        </div>
+        <a href="/submissions/add" class="btn btn-primary">
+            <i class="fa-solid fa-plus me-1"></i> New Submission
+        </a>
+    </div>
+
+    {% if submissions %}
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th class="px-4">Title</th>
+                            <th>Event</th>
+                            <th>Status</th>
+                            <th>Submitted</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sub in submissions %}
+                        <tr>
+                            <td class="px-4 fw-medium">{{ sub.title }}</td>
+                            <td>
+                                {% if sub.event %}
+                                <a href="/events/{{ sub.event.id }}">{{ sub.event.name }}</a>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge
+                                    {% if sub.status == 'accepted' %}bg-success
+                                    {% elif sub.status == 'rejected' %}bg-danger
+                                    {% elif sub.status == 'submitted' %}bg-primary
+                                    {% elif sub.status == 'waitlisted' %}bg-warning
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ sub.status }}
+                                </span>
+                            </td>
+                            <td>{{ sub.submitted_date.strftime('%b %d, %Y') if sub.submitted_date else '-' }}</td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-secondary view-sub-btn"
+                                            data-id="{{ sub.id }}"
+                                            data-title="{{ sub.title|e }}"
+                                            data-abstract="{{ sub.abstract|e if sub.abstract else '' }}"
+                                            data-status="{{ sub.status }}"
+                                            data-event="{{ sub.event.name if sub.event else '' }}"
+                                            
+                                            data-submitted="{{ sub.submitted_date.strftime('%b %d, %Y') if sub.submitted_date else '' }}"
+                                            data-created="{{ sub.created_at.strftime('%b %d, %Y %H:%M') if sub.created_at else '' }}"
+                                            title="View Submission">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+                                    <a href="/submissions/{{ sub.id }}/edit" class="btn btn-outline-primary">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </a>
+                                    <form method="POST" action="/submissions/{{ sub.id }}/delete" class="d-inline"
+                                          onsubmit="return confirm('Delete this submission?')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-outline-danger">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center text-muted py-5">
+        <i class="fa-solid fa-paper-plane fa-3x mb-3"></i>
+        <h5>No submissions yet</h5>
+        <p><a href="/submissions/add">Create your first submission</a></p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+document.addEventListener('click', function(e){
+        const btn = e.target.closest('.view-sub-btn');
+        if(!btn) return;
+        const title = btn.dataset.title || '';
+        const abstract = btn.dataset.abstract || '';
+        const status = btn.dataset.status || '';
+        const eventName = btn.dataset.event || '';
+        const submitted = btn.dataset.submitted || '';
+        const created = btn.dataset.created || '';
+
+        const modal = document.getElementById('submissionModal');
+        if(!modal) return;
+        modal.querySelector('.modal-title').textContent = title;
+        modal.querySelector('.submission-event').textContent = eventName || '-';
+        modal.querySelector('.submission-status').textContent = status || '-';
+        // tool removed per user preference
+        modal.querySelector('.submission-submitted').textContent = submitted || '-';
+        modal.querySelector('.submission-created').textContent = created || '-';
+        modal.querySelector('.submission-abstract').textContent = abstract || '-';
+
+        const bsModal = new bootstrap.Modal(modal);
+        bsModal.show();
+});
+</script>
+
+<!-- Submission View Modal -->
+<div class="modal fade" id="submissionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row">
+                    <dt class="col-sm-3">Event</dt><dd class="col-sm-9 submission-event"></dd>
+                    <dt class="col-sm-3">Status</dt><dd class="col-sm-9 submission-status"></dd>
+                        <dt class="col-sm-3">Submitted</dt><dd class="col-sm-9 submission-submitted"></dd>
+                        <dt class="col-sm-3">Content</dt><dd class="col-sm-9 submission-abstract" style="white-space: pre-wrap;"></dd>
+                        <dt class="col-sm-3">Created</dt><dd class="col-sm-9 submission-created"></dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Events</h2>
+            <p class="text-muted mb-0">Browse and manage conferences, trainings & events</p>
+        </div>
+        <a href="/events/add" class="btn btn-primary">
+            <i class="fa-solid fa-plus me-1"></i> New Event
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body py-3">
+            <form method="GET" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <input type="text" name="search" class="form-control" placeholder="Search events..."
+                           value="{{ search or '' }}">
+                </div>
+                <div class="col-md-3">
+                    <select name="tag" class="form-select">
+                        <option value="">All Tags</option>
+                        {% for tag in tags %}
+                        <option value="{{ tag.id }}" {% if current_tag == tag.id %}selected{% endif %}>
+                            {{ tag.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <div class="btn-group w-100" role="group">
+                        <a href="/events?last_edition={{ last_edition }}" class="btn btn-outline-secondary {% if not request.args.get('upcoming') and not request.args.get('past') %}active{% endif %}">All</a>
+                        <a href="/events?upcoming=1&last_edition={{ last_edition }}" class="btn btn-outline-secondary {% if request.args.get('upcoming') %}active{% endif %}">Upcoming</a>
+                        <a href="/events?past=1&last_edition={{ last_edition }}" class="btn btn-outline-secondary {% if request.args.get('past') %}active{% endif %}">Past</a>
+                        <a href="/events?cfp=1&last_edition={{ last_edition }}" class="btn btn-outline-secondary {% if request.args.get('cfp') %}active{% endif %}">CFP</a>
+                    </div>
+                </div>
+                <div class="col-md-auto">
+                    {% set le_toggle = '0' if last_edition == '1' else '1' %}
+                    <a href="/events?search={{ search or '' }}&tag={{ current_tag or '' }}&upcoming={{ request.args.get('upcoming') or '' }}&past={{ request.args.get('past') or '' }}&cfp={{ request.args.get('cfp') or '' }}&last_edition={{ le_toggle }}"
+                       class="btn btn-outline-secondary {% if last_edition == '1' %}active{% endif %}" title="Show only the latest edition of each event">
+                        <i class="fa-solid fa-flag-checkered me-1"></i> Last Edition
+                    </a>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fa-solid fa-search me-1"></i> Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Events List -->
+    {% if events.items %}
+    <div class="row g-3">
+        {% for event in events.items %}
+        <div class="col-md-6 col-xl-4">
+            <div class="card border-0 shadow-sm h-100 event-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title fw-semibold mb-0">
+                            <a href="/events/{{ event.id }}" class="text-decoration-none">{{ event.name }}</a>
+                        </h5>
+                        {% if event.rating %}
+                        <span class="text-warning">
+                            {% for i in range(event.rating) %}<i class="fa-solid fa-star fa-sm"></i>{% endfor %}
+                            {% for i in range(5 - event.rating) %}<i class="fa-regular fa-star fa-sm"></i>{% endfor %}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="mb-2">
+                        {% for tag in event.tags %}
+                        <span class="badge rounded-pill" style="background-color: {{ tag.color }}">{{ tag.name }}</span>
+                        {% endfor %}
+                    </div>
+                    {% if event.city or event.country %}
+                    <p class="text-muted small mb-1">
+                        <i class="fa-solid fa-location-dot me-1"></i>
+                        {{ [event.city, event.country]|select|join(', ') }}
+                    </p>
+                    {% endif %}
+                    {% if event.start_date %}
+                    <p class="text-muted small mb-1">
+                        <i class="fa-solid fa-calendar me-1"></i>
+                        {{ event.start_date.strftime('%b %d, %Y') }}
+                        {% if event.end_date %} - {{ event.end_date.strftime('%b %d, %Y') }}{% endif %}
+                    </p>
+                    {% endif %}
+                    {% if event.cfp_deadline %}
+                    <p class="small mb-0 {% if event.cfp_is_open %}text-success{% else %}text-muted{% endif %}">
+                        <i class="fa-solid fa-bullhorn me-1"></i>
+                        CFP: {{ event.cfp_deadline.strftime('%b %d, %Y') }}
+                        {% if event.cfp_is_open %}<span class="badge bg-success">Open</span>{% endif %}
+                    </p>
+                    {% endif %}
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a href="/events/{{ event.id }}" class="btn btn-sm btn-outline-primary">
+                        <i class="fa-solid fa-eye me-1"></i> Details
+                    </a>
+                    <a href="/events/{{ event.id }}/new-edition" class="btn btn-sm btn-outline-info ms-1">
+                        <i class="fa-solid fa-copy me-1"></i> New Edition
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if events.pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            <li class="page-item {% if not events.has_prev %}disabled{% endif %}">
+                <a class="page-link" href="?page={{ events.prev_num }}&search={{ search or '' }}&tag={{ current_tag or '' }}&upcoming={{ request.args.get('upcoming') or '' }}&past={{ request.args.get('past') or '' }}&cfp={{ request.args.get('cfp') or '' }}&last_edition={{ last_edition }}">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </a>
+            </li>
+            {% for p in events.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if p %}
+                <li class="page-item {% if p == events.page %}active{% endif %}">
+                    <a class="page-link" href="?page={{ p }}&search={{ search or '' }}&tag={{ current_tag or '' }}&upcoming={{ request.args.get('upcoming') or '' }}&past={{ request.args.get('past') or '' }}&cfp={{ request.args.get('cfp') or '' }}&last_edition={{ last_edition }}">{{ p }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+            {% endfor %}
+            <li class="page-item {% if not events.has_next %}disabled{% endif %}">
+                <a class="page-link" href="?page={{ events.next_num }}&search={{ search or '' }}&tag={{ current_tag or '' }}&upcoming={{ request.args.get('upcoming') or '' }}&past={{ request.args.get('past') or '' }}&cfp={{ request.args.get('cfp') or '' }}&last_edition={{ last_edition }}">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="text-center text-muted py-5">
+        <i class="fa-solid fa-calendar-xmark fa-3x mb-3"></i>
+        <h5>No events found</h5>
+        <p>Try adjusting your filters or <a href="/events/add">create a new event</a>.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

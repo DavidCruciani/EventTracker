@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid p-4" id="tagsApp">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0"><i class="fa-solid fa-tags me-2"></i>Tags</h4>
+    </div>
+
+    <div class="row g-4">
+        <!-- Add Tag Form -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h6 class="fw-bold mb-0">Add Tag</h6>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        <div class="mb-3">
+                            <label class="form-label fw-medium">{{ form.name.label.text }}</label>
+                            {{ form.name(class="form-control", placeholder="Tag name") }}
+                            {% for error in form.name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-medium">{{ form.color.label.text }}</label>
+                            {{ form.color(class="form-control form-control-color", type="color") }}
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fa-solid fa-plus me-1"></i> {{ form.submit.label.text }}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tags List -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h6 class="fw-bold mb-0">All Tags</h6>
+                </div>
+                <div class="card-body p-0">
+                    {% if tags|length == 0 %}
+                    <div class="text-center py-4">
+                        <p class="text-muted mb-0">No tags created yet.</p>
+                    </div>
+                    {% else %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-3">Color</th>
+                                    <th>Name</th>
+                                    <th>Events</th>
+                                    <th class="text-end pe-3">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for tag in tags %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <span class="d-inline-block rounded-circle" style="width: 20px; height: 20px; background-color: {{ tag.color or '#6c757d' }};"></span>
+                                    </td>
+                                    <td>
+                                        <span class="badge" style="background-color: {{ tag.color or '#6c757d' }};">{{ tag.name }}</span>
+                                    </td>
+                                    <td class="text-muted small">{{ tag.events.count() }} event{{ 's' if tag.events.count() != 1 }}</td>
+                                    <td class="text-end pe-3">
+                                        <form method="POST" action="/tags/{{ tag.id }}/delete" class="d-inline" onsubmit="return confirm('Delete tag \'{{ tag.name }}\'?')">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

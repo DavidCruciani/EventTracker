@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block extra_css %}
+<!-- FullCalendar local CSS (placeholder). Use Flatpickr for month/year selection -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/fullcalendar.min.css') }}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/plugins/monthSelect/style.css">
+<style>
+    #monthPicker { width: 160px; display: inline-block; margin-right: 0.5rem; }
+    .month-picker-label { margin-right: 0.25rem; font-weight: 500; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0">Calendar</h2>
+        <div class="d-flex align-items-center">
+            <div class="form-check form-switch d-inline-flex align-items-center me-3">
+                <input class="form-check-input me-2" type="checkbox" id="showTeam">
+                <label class="form-check-label" for="showTeam">Show Team</label>
+            </div>
+            <div class="form-check form-switch d-inline-flex align-items-center me-3">
+                <input class="form-check-input me-2" type="checkbox" id="showCfp">
+                <label class="form-check-label" for="showCfp">Show CFP</label>
+            </div>
+            <a href="/events/add" class="btn btn-primary btn-sm ms-3">
+                <i class="fa-solid fa-plus me-1"></i> New Event
+            </a>
+        </div>
+    </div>
+    <input id="monthPicker" class="form-control start-50 translate-middle-x mb-2 flatpickr-input active" placeholder="Select month" style="text-align: center; position: relative;" type="text" readonly="readonly">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div id="calendar"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/plugins/monthSelect/index.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const calendarEl = document.getElementById('calendar');
+        const apiKey = '{{ current_user.api_key }}';
+
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,listMonth'
+            },
+            events: function(info, successCallback, failureCallback) {
+                const showTeam = document.getElementById('showTeam').checked;
+                const showCfp = document.getElementById('showCfp').checked;
+                const url = showTeam ? `/api/tracker/team-calendar?show_cfp=${showCfp?1:0}` : `/api/tracker/calendar?show_cfp=${showCfp?1:0}`;
+                fetch(url, { headers: { 'X-API-KEY': apiKey } })
+                    .then(r => r.json())
+                    .then(data => successCallback(data))
+                    .catch(e => failureCallback(e));
+            },
+            eventClick: function(info) {
+                if (info.event.url) {
+                    info.jsEvent.preventDefault();
+                    window.location.href = info.event.url;
+                }
+            },
+            datesSet: function(info) {
+                // keep the month picker in sync when calendar navigates
+                try {
+                    if (window.flatpickrInstance) {
+                            // setDate with triggerChange=false to avoid firing onChange
+                            window.flatpickrInstance.setDate(info.start, false);
+                        }
+                } catch (e) { }
+            },
+
+            height: 'auto',
+            themeSystem: 'standard'
+        });
+
+        // initialize Flatpickr month selector (monthSelect plugin)
+        try {
+            window.flatpickrInstance = flatpickr('#monthPicker', {
+                plugins: [new monthSelectPlugin({
+                    shorthand: false,
+                    dateFormat: 'F Y',
+                    altFormat: 'F Y'
+                })],
+                onChange: function(selectedDates) {
+                    if (selectedDates && selectedDates.length) {
+                        const d = selectedDates[0];
+                        calendar.gotoDate(new Date(d.getFullYear(), d.getMonth(), 1));
+                    }
+                },
+                defaultDate: calendar.getDate()
+            });
+        } catch (e) {
+            console.warn('Flatpickr init failed', e);
+        }
+
+        calendar.render();
+
+        document.getElementById('showTeam').addEventListener('change', function() {
+            calendar.refetchEvents();
+        });
+        document.getElementById('showCfp').addEventListener('change', function() {
+            calendar.refetchEvents();
+        });
+    });
+</script>
+<script type="module">
+    const { createApp } = Vue;
+    import { message_list } from '/static/js/toaster.js';
+    createApp({
+        delimiters: ['[[', ']]'],
+        setup() { return { message_list }; }
+    }).mount('#main-container');
+</script>
+{% endblock %}

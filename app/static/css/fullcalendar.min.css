@@ -1,0 +1,15 @@
+/* Placeholder FullCalendar CSS
+   The CDN path previously used (index.global.min.css) 404s on jsDelivr and is
+   served with text/plain which causes the browser to block it (X-Content-Type-Options: nosniff).
+
+   To use FullCalendar styling, either:
+   - Download the official FullCalendar CSS files and place them here as
+     `fullcalendar.min.css`, or
+   - Tell me and I will fetch the compiled CSS from a known source (if available).
+
+   For now this placeholder prevents a request to the broken CDN URL.
+*/
+
+/* Minimal fallback to keep layout reasonable until you add the official CSS */
+#calendar { box-sizing: border-box; }
+.fc { box-sizing: border-box; }

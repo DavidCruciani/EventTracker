@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-4" v-cloak>
+    <h2 class="fw-bold mb-4">Statistics</h2>
+
+    <!-- Personal Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary"><i class="fa-solid fa-globe"></i></div>
+                <div>
+                    <div class="stat-value" v-text="stats.total_countries ?? 0"></div>
+                    <div class="stat-label">Countries</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="fa-solid fa-calendar-check"></i></div>
+                <div>
+                    <div class="stat-value" v-text="stats.events_attended ?? 0"></div>
+                    <div class="stat-label">Events Attended</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="fa-solid fa-trophy"></i></div>
+                <div>
+                    <div class="stat-value" v-text="stats.submissions_accepted ?? 0"></div>
+                    <div class="stat-label">Accepted Talks</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-info bg-opacity-10 text-info"><i class="fa-solid fa-plane"></i></div>
+                <div>
+                    <div class="stat-value" v-text="stats.days_on_travel ?? 0"></div>
+                    <div class="stat-label">Travel Days ({{ now_year }})</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Events per Year Chart -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="mb-0 fw-semibold">Events per Year</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="eventsChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Countries Visited -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="mb-0 fw-semibold"><i class="fa-solid fa-flag me-2"></i>Countries Visited</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div v-if="stats.countries_visited && stats.countries_visited.length > 0"
+                         class="list-group list-group-flush">
+                        <div v-for="country in stats.countries_visited" class="list-group-item">
+                            <i class="fa-solid fa-location-dot text-primary me-2"></i>
+                            <span v-text="country"></span>
+                        </div>
+                    </div>
+                    <p v-else class="text-muted text-center py-3 mb-0">No countries yet</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="mb-0 fw-semibold"><i class="fa-solid fa-ranking-star me-2"></i>Leaderboard</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="px-4">#</th>
+                                    <th>User</th>
+                                    <th class="text-center">Events</th>
+                                    <th class="text-center">Travel Days</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(entry, idx) in stats.leaderboard" :key="entry.user_id">
+                                    <td class="px-4">
+                                        <span v-if="idx === 0" class="text-warning fw-bold"><i class="fa-solid fa-trophy"></i></span>
+                                        <span v-else-if="idx === 1" class="text-secondary fw-bold"><i class="fa-solid fa-medal"></i></span>
+                                        <span v-else-if="idx === 2" class="fw-bold" style="color:#cd7f32"><i class="fa-solid fa-medal"></i></span>
+                                        <span v-else v-text="idx + 1"></span>
+                                    </td>
+                                    <td class="fw-medium" v-text="entry.username"></td>
+                                    <td class="text-center" v-text="entry.event_count"></td>
+                                    <td class="text-center" v-text="entry.days_on_travel"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p v-if="!stats.leaderboard || stats.leaderboard.length === 0" class="text-muted text-center py-3 mb-0">
+                        No data yet
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script type="module">
+    const { createApp, ref, onMounted, nextTick } = Vue;
+    import { message_list } from '/static/js/toaster.js';
+
+    createApp({
+        delimiters: ['[[', ']]'],
+        setup() {
+            const stats = ref({});
+            const now_year = new Date().getFullYear();
+            const apiKey = '{{ current_user.api_key }}';
+
+            onMounted(async () => {
+                try {
+                    const res = await fetch('/api/tracker/stats', { headers: { 'X-API-KEY': apiKey } });
+                    stats.value = await res.json();
+                    await nextTick();
+                    renderChart();
+                } catch(e) { console.error(e); }
+            });
+
+            function renderChart() {
+                const data = stats.value.global_events_by_year || {};
+                const years = Object.keys(data).sort();
+                const counts = years.map(y => data[y]);
+
+                // Also show user's personal data
+                const userData = stats.value.events_by_year || {};
+
+                const ctx = document.getElementById('eventsChart');
+                if (!ctx) return;
+
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: years,
+                        datasets: [
+                            {
+                                label: 'All Events',
+                                data: counts,
+                                backgroundColor: 'rgba(13, 110, 253, 0.3)',
+                                borderColor: 'rgb(13, 110, 253)',
+                                borderWidth: 1
+                            },
+                            {
+                                label: 'My Events',
+                                data: years.map(y => userData[y] || 0),
+                                backgroundColor: 'rgba(25, 135, 84, 0.3)',
+                                borderColor: 'rgb(25, 135, 84)',
+                                borderWidth: 1
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                        }
+                    }
+                });
+            }
+
+            return { message_list, stats, now_year };
+        }
+    }).mount('#main-container');
+</script>
+{% endblock %}

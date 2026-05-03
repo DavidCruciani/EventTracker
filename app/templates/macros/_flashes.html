@@ -21,14 +21,4 @@
             {{ render_flashes('success') }}
         </div>
     </div>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const toasts = document.querySelectorAll('.toast');
-            toasts.forEach(toastEl => {
-                setTimeout(() => {
-                    const toast = bootstrap.Toast.getOrCreateInstance(toastEl);
-                    toast.hide();
-                }, 5000);
-            });
-        });
-    </script>
+    

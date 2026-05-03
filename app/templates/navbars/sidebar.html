@@ -1,38 +1,96 @@
-<!--Main Navigation-->
-<div id="sidebar" class="collapse collapse-horizontal show border-end">
-    <div id="sidebar-nav" class="rounded-0 text-sm-start min-vh-100">
-        <div class="sidebar-menu-wrapper">
-            <a class="navbar-brand" style="margin-left: 60px;" href="/">
-                <img src="{{ url_for('static',filename='image/crolle.png') }}" height="55"
-                    style="margin-top: 8px; margin-bottom: -10px;" class="logo" alt="Crolle Logo" />
-            </a>
-            <div class="list-group list-group-flush mx-3 mt-4">
-                <a href="/" class="list-group-item list-group-item-action text-nowrap" aria-current="true">
-                    <i class="fa-solid fa-house fa-fw me-3"></i><span>Home</span>
-                </a>
-
-                {% if current_user.is_authenticated %}
-                <a href="/account" class="list-group-item list-group-item-action text-nowrap">
-                    <i class="fa-solid fa-user fa-fw me-3"></i><span>{{ current_user.username() }}</span>
-                </a>
-                <a href="/account/logout" class="list-group-item list-group-item-action text-nowrap">
-                    <i class="fa-solid fa-door-open fa-fw me-3"></i><span>Logout</span>
-                </a>
-                {% else %}
-                <a href="/account/login" class="list-group-item list-group-item-action text-nowrap">
-                    <i class="fa-solid fa-right-to-bracket fa-fw me-3"></i><span>Login</span>
-                </a>
-                <a href="/account/register" class="list-group-item list-group-item-action text-nowrap">
-                    <i class="fa-solid fa-user-plus fa-fw me-3"></i><span>Register</span>
-                </a>
-                {% endif %}
-                <button class="btn btn-link nav-link py-2 px-0 px-lg-2" id="bd-theme" type="button"
-                    onclick="toggleDarkMode()" aria-label="Toggle theme">
-                    <i class="fa-solid fa-moon" id="theme-icon"></i>
-                    <span class="d-lg-none ms-2">Changer le thème</span>
-                </button>
-            </div>
-        </div>
+<nav id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span class="sidebar-label">EventTracker</span>
+        </a>
+        <button id="sidebar-collapse-btn" class="btn btn-link text-white p-0" title="Collapse sidebar">
+            <i class="fa-solid fa-angles-left"></i>
+        </button>
     </div>
+    <ul class="sidebar-nav">
+        <li class="nav-section-title"><i class="fa-solid fa-house me-1"></i><span class="sidebar-label">Overview</span></li>
+        <li>
+            <a href="/" class="sidebar-link {% if request.path == '/' %}active{% endif %}">
+                <i class="fa-solid fa-gauge"></i><span class="sidebar-label">Dashboard</span>
+            </a>
+        </li>
+        {% if current_user.is_authenticated %}
+        <li>
+            <a href="/events" class="sidebar-link {% if '/events' in request.path %}active{% endif %}">
+                <i class="fa-solid fa-calendar-days"></i><span class="sidebar-label">Events</span>
+            </a>
+        </li>
+        <li>
+            <a href="/calendar" class="sidebar-link {% if request.path == '/calendar' %}active{% endif %}">
+                <i class="fa-solid fa-calendar"></i><span class="sidebar-label">Calendar</span>
+            </a>
+        </li>
+        <li>
+            <a href="/map" class="sidebar-link {% if request.path == '/map' %}active{% endif %}">
+                <i class="fa-solid fa-map-location-dot"></i><span class="sidebar-label">Map</span>
+            </a>
+        </li>
 
-</div>
+        <li class="nav-section-title"><i class="fa-solid fa-star me-1"></i><span class="sidebar-label">Places & Tips</span></li>
+        <li>
+            <a href="/hotels" class="sidebar-link {% if request.path == '/hotels' %}active{% endif %}">
+                <i class="fa-solid fa-hotel"></i><span class="sidebar-label">Hotels</span>
+            </a>
+        </li>
+        <li>
+            <a href="/restaurants" class="sidebar-link {% if request.path == '/restaurants' %}active{% endif %}">
+                <i class="fa-solid fa-utensils"></i><span class="sidebar-label">Restaurants</span>
+            </a>
+        </li>
+
+        <li class="nav-section-title"><i class="fa-solid fa-clipboard-list me-1"></i><span class="sidebar-label">My Activity</span></li>
+        <li>
+            <a href="/submissions" class="sidebar-link {% if '/submissions' in request.path %}active{% endif %}">
+                <i class="fa-solid fa-paper-plane"></i><span class="sidebar-label">Submissions</span>
+            </a>
+        </li>
+        <li>
+            <a href="/travel" class="sidebar-link {% if '/travel' in request.path %}active{% endif %}">
+                <i class="fa-solid fa-suitcase-rolling"></i><span class="sidebar-label">Travel Prep</span>
+            </a>
+        </li>
+        <li>
+            <a href="/stats" class="sidebar-link {% if request.path == '/stats' %}active{% endif %}">
+                <i class="fa-solid fa-chart-bar"></i><span class="sidebar-label">Statistics</span>
+            </a>
+        </li>
+
+        <li class="nav-section-title"><i class="fa-solid fa-sliders me-1"></i><span class="sidebar-label">Configuration</span></li>
+        <li>
+            <a href="/tags" class="sidebar-link {% if request.path == '/tags' %}active{% endif %}">
+                <i class="fa-solid fa-tags"></i><span class="sidebar-label">Tags</span>
+            </a>
+        </li>
+        <li>
+            <a href="/account/users" class="sidebar-link {% if '/account/users' in request.path %}active{% endif %}">
+                <i class="fa-solid fa-users"></i><span class="sidebar-label">Users</span>
+            </a>
+        </li>
+        <!-- CFP Tools link removed per user preference -->
+        {% endif %}
+    </ul>
+
+    <div class="sidebar-footer">
+        {% if current_user.is_authenticated %}
+        <a href="/account" class="sidebar-link {% if '/account' == request.path %}active{% endif %}">
+            <i class="fa-solid fa-user-circle"></i><span class="sidebar-label">{{ current_user.username() }}</span>
+        </a>
+        <a href="/account/logout" class="sidebar-link">
+            <i class="fa-solid fa-right-from-bracket"></i><span class="sidebar-label">Logout</span>
+        </a>
+        {% else %}
+        <a href="/account/login" class="sidebar-link">
+            <i class="fa-solid fa-right-to-bracket"></i><span class="sidebar-label">Login</span>
+        </a>
+        {% endif %}
+        <button class="sidebar-link border-0 bg-transparent w-100 text-start" onclick="toggleDarkMode()">
+            <i class="fa-solid fa-moon" id="theme-icon"></i><span class="sidebar-label">Toggle Theme</span>
+        </button>
+    </div>
+</nav>

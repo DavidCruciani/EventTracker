@@ -15,8 +15,6 @@ def verif_add_user(data_dict):
     if "password" not in data_dict or not data_dict["password"]:
         return {"message": "Please give a password for the user"}
     
-    data_dict["role_id"] = 2 # default role is user
-
     return data_dict
 
 def verif_edit_user(data_dict, user_id):

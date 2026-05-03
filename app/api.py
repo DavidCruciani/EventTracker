@@ -21,21 +21,19 @@ def version():
 
 
 api = Api(api_blueprint,
-    title='ptit-crolle API', 
-    description="<a href='https://github.com/DavidCruciani/ptit-crolle' rel='noreferrer' target='_blank'>"
-    "<img src='/static/image/crolle.png' width='200px' /></a><br />"
-    'API to query ptit-crolle.',
+    title='EventTracker API', 
+    description='API to manage events, conferences, trainings and travel.',
     version=version(), 
-    # license="GNU Affero General Public License version 3",
-    # license_url="https://www.gnu.org/licenses/agpl-3.0.html",
     doc='/',
     security="apikey",
     authorizations=authorizations
 )
 
 from .account.account_api import account_ns
+from .tracker.tracker_api import tracker_ns
 
 api.add_namespace(account_ns, path="/account")
+api.add_namespace(tracker_ns, path="/tracker")
 
 
 

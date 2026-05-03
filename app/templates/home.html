@@ -1,84 +1,191 @@
-{% extends base_layout %}
+{% extends "base.html" %}
 {% block content %}
-<div class="container mt-4" v-cloak>
-    <loading-bar :active="!page_is_loading"></loading-bar>
-    <div v-if="page_is_loading">
-        <h1>P'tit Crolle</h1>
-        <div class="card card-body">
-            <div class="d-flex w-100 justify-content-evenly">
+<div class="container-fluid p-4" v-cloak>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Dashboard</h2>
+            <p class="text-muted mb-0">Welcome back, {{ current_user.username() }}</p>
+        </div>
+        <a href="/events/add" class="btn btn-primary">
+            <i class="fa-solid fa-plus me-1"></i> New Event
+        </a>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="fa-solid fa-calendar-days"></i>
+                </div>
                 <div>
-                    Super website
+                    <div class="stat-value" v-text="stats.events_upcoming ?? '-'"></div>
+                    <div class="stat-label">Upcoming</div>
                 </div>
             </div>
-            <div class="d-flex w-100 justify-content-center" style="margin-top: 750px;">
-                <pagination :current-page="current_page" :total-pages="total_pages" @change-page="handlePageChange">
-                </pagination>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-success bg-opacity-10 text-success">
+                    <i class="fa-solid fa-check-circle"></i>
+                </div>
+                <div>
+                    <div class="stat-value" v-text="stats.events_attended ?? '-'"></div>
+                    <div class="stat-label">Attended</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </div>
+                <div>
+                    <div class="stat-value" v-text="stats.submissions ?? '-'"></div>
+                    <div class="stat-label">Submissions</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon bg-info bg-opacity-10 text-info">
+                    <i class="fa-solid fa-plane"></i>
+                </div>
+                <div>
+                    <div class="stat-value" v-text="stats.days_on_travel ?? '-'"></div>
+                    <div class="stat-label">Travel Days</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Upcoming Events -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-semibold">Upcoming Events</h5>
+                    <a href="/events?upcoming=1" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    <div v-if="upcoming_events.length === 0" class="text-center text-muted p-4">
+                        <i class="fa-solid fa-calendar-xmark fa-2x mb-2"></i>
+                        <p>No upcoming events</p>
+                    </div>
+                    <div class="list-group list-group-flush" v-else>
+                        <a v-for="ev in upcoming_events" :href="'/events/' + ev.id"
+                           class="list-group-item list-group-item-action px-4 py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1 fw-semibold" v-text="ev.name"></h6>
+                                    <small class="text-muted">
+                                        <i class="fa-solid fa-location-dot me-1"></i>
+                                        <span v-text="[ev.city, ev.country].filter(Boolean).join(', ') || 'TBD'"></span>
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-primary rounded-pill" v-text="ev.start_date"></span>
+                                    <div class="mt-1">
+                                        <span v-for="tag in ev.tags" class="badge rounded-pill me-1"
+                                              :style="{backgroundColor: tag.color, fontSize: '0.7rem'}"
+                                              v-text="tag.name"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CFP Deadlines & Quick Links -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="mb-0 fw-semibold"><i class="fa-solid fa-bell text-warning me-2"></i>Open CFPs</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div v-if="cfp_events.length === 0" class="text-center text-muted p-4">
+                        <p>No open CFPs</p>
+                    </div>
+                    <div class="list-group list-group-flush" v-else>
+                        <a v-for="ev in cfp_events" :href="'/events/' + ev.id"
+                           class="list-group-item list-group-item-action px-4 py-3">
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-medium" v-text="ev.name"></span>
+                                <span class="badge bg-danger rounded-pill" v-text="ev.cfp_deadline"></span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="mb-0 fw-semibold">Quick Links</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="/events/add" class="btn btn-outline-primary btn-sm text-start">
+                            <i class="fa-solid fa-plus me-2"></i>Add Event
+                        </a>
+                        <a href="/submissions/add" class="btn btn-outline-success btn-sm text-start">
+                            <i class="fa-solid fa-paper-plane me-2"></i>New Submission
+                        </a>
+                        <a href="/calendar" class="btn btn-outline-info btn-sm text-start">
+                            <i class="fa-solid fa-calendar me-2"></i>Calendar
+                        </a>
+                        <a href="/map" class="btn btn-outline-secondary btn-sm text-start">
+                            <i class="fa-solid fa-map me-2"></i>Map View
+                        </a>
+                        <a href="/travel/add" class="btn btn-outline-warning btn-sm text-start">
+                            <i class="fa-solid fa-file-lines me-2"></i>Travel Document
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
-
 {% endblock %}
+
 {% block script %}
 <script type="module">
     const { createApp, ref, onMounted } = Vue;
-    import { message_list, create_message } from '../static/js/toaster.js';
-    import Pagination from '../static/js/components/pagination.js';
-    import LoadingBar from '../static/js/components/loading-bar.js';
+    import { message_list, create_message } from '/static/js/toaster.js';
+
     createApp({
         delimiters: ['[[', ']]'],
-        components: {
-            Pagination,
-            LoadingBar
-        },
         setup() {
-            /**
-             * #######################
-             * #    Init the page    #
-             * #######################
-             * */
-            const page_is_loading = ref(false)
+            const stats = ref({});
+            const upcoming_events = ref([]);
+            const cfp_events = ref([]);
+            const api_key = '{{ current_user.api_key }}';
 
-            async function init() {
-                // let 1 sec before loading the page remove it when you will fetch real data to avoid seeing the loading spinner too much
-                await new Promise(resolve => setTimeout(resolve, 1000))
-                await Promise.all([
-                    create_message("Welcome to P'tit Crolle !", "success-subtle", true, "fas fa-check"),
-                    // call functions to fetch data ...
-                ])
-                page_is_loading.value = true
+            async function fetchData(url) {
+                const res = await fetch(url, { headers: { 'X-API-KEY': api_key } });
+                return res.json();
             }
 
-            onMounted(() => {
-                init()
-            })
+            onMounted(async () => {
+                try {
+                    const [statsData, eventsData] = await Promise.all([
+                        fetchData('/api/tracker/stats'),
+                        fetchData('/api/tracker/events?upcoming=1&per_page=5'),
+                    ]);
+                    stats.value = statsData;
+                    upcoming_events.value = eventsData.events || [];
 
-            /**
-             * #######################
-             * #    Pagination       #
-             * #######################
-             * */
-            const current_page = ref(1);
-            const total_pages = ref(20);
+                    // Get events with open CFPs
+                    const allEvents = await fetchData('/api/tracker/events?per_page=100');
+                    cfp_events.value = (allEvents.events || []).filter(e => e.cfp_is_open).slice(0, 5);
+                } catch(e) {
+                    console.error('Dashboard fetch error:', e);
+                }
+            });
 
-            function handlePageChange(page) {
-                current_page.value = page;
-                // fetch_your_data(newPage);
-                // call functions to fetch data ...
-            }
-
-            return {
-                message_list,
-                create_message,
-                page_is_loading,
-
-                // Pagination
-                current_page,
-                total_pages,
-                handlePageChange
-
-            }
-        },
+            return { message_list, stats, upcoming_events, cfp_events };
+        }
     }).mount('#main-container');
 </script>
 {% endblock %}

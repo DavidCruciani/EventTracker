@@ -1,5 +1,4 @@
 from flask import url_for
-from flask_login import current_user
 from flask_wtf import FlaskForm
 from wtforms import ValidationError
 from wtforms.fields import (
@@ -21,13 +20,15 @@ class LoginForm(FlaskForm):
     submit = SubmitField('Log in')
 
 
-class EditUserFrom(FlaskForm):
-    """Edit the user"""
+class EditUserForm(FlaskForm):
+    """Edit any user — admin checkbox only shown to admins in the template"""
     first_name = StringField('First name', validators=[InputRequired(), Length(1, 64)])
     last_name = StringField('Last name', validators=[InputRequired(), Length(1, 64)])
+    nickname = StringField('Nickname', validators=[Optional(), Length(max=64)])
     email = EmailField('Email', validators=[InputRequired(), Length(1, 64), Email()])
+    is_admin = BooleanField('Admin')
     password = PasswordField(
-        'Password',
+        'New Password',
         validators=[
             Optional(),
             Length(min=8, max=64, message="Password must be between 8 and 64 characters."),
@@ -36,23 +37,25 @@ class EditUserFrom(FlaskForm):
             Regexp(r'.*\d.*', message="Password must contain at least one digit.")
         ]
     )
+    submit = SubmitField('Save')
 
-    submit = SubmitField('Register')
+    def __init__(self, user_id=None, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._user_id = user_id
 
     def validate_email(self, field):
-        if not field.data == current_user.email:
-            if User.query.filter_by(email=field.data).first():
-                raise ValidationError('Email already registered. (Did you mean to '
-                                    '<a href="{}">log in</a> instead?)'.format(
-                                        url_for('account.index')))
-            
+        existing = User.query.filter_by(email=field.data).first()
+        if existing and existing.id != self._user_id:
+            raise ValidationError('Email already in use by another account.')
+
 
 class AddNewUserForm(FlaskForm):
     """Creation form to create a user"""
     first_name = StringField('First name', validators=[InputRequired()])
     last_name = StringField('Last name', validators=[InputRequired()])
     email = StringField('Email', validators=[InputRequired(), Email(message="Please enter a valid email address.")])
-    
+    is_admin = BooleanField('Admin')
+
     password = PasswordField(
         'Password',
         validators=[
@@ -73,3 +76,7 @@ class AddNewUserForm(FlaskForm):
                     url_for('account.index')
                 )
             )
+
+
+class AdminEditUserForm(FlaskForm):
+    pass  # kept for import compatibility, use EditUserForm instead

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    {% if event %}
+                    <li class="breadcrumb-item"><a href="/events/{{ event.id }}">{{ event.name }}</a></li>
+                    {% else %}
+                    <li class="breadcrumb-item"><a href="/restaurants">Restaurants</a></li>
+                    {% endif %}
+                    <li class="breadcrumb-item active">{{ title }}</li>
+                </ol>
+            </nav>
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h4 class="fw-bold mb-0">
+                        <i class="fa-solid fa-utensils me-2"></i>{{ title }}
+                    </h4>
+                    {% if event %}
+                    <p class="text-muted mb-0 mt-1">Near {{ event.name }} — {{ event.city }}, {{ event.country }}</p>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        <div class="row g-3">
+                            {% if not event and events_list is defined and events_list is not none %}
+                            <div class="col-12">
+                                <label class="form-label fw-medium">Associated Event (optional)</label>
+                                <select name="event_id" class="form-select">
+                                    <option value="0">-- No Event --</option>
+                                    {% for ev in events_list %}
+                                    <option value="{{ ev.id }}" {% if restaurant and restaurant.event_id == ev.id %}selected{% endif %}>{{ ev.name }}{% if ev.start_date %} ({{ ev.start_date.strftime('%b %Y') }}){% endif %}{% if ev.city %} — {{ ev.city }}{% endif %}{% if ev.country %}, {{ ev.country }}{% endif %}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            {% endif %}
+                            <div class="col-12">
+                                <label class="form-label fw-medium">{{ form.name.label.text }}</label>
+                                {{ form.name(class="form-control", placeholder="Name") }}
+                                {% for error in form.name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-medium">{{ form.address.label.text }}</label>
+                                {{ form.address(class="form-control", placeholder="Street address") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.city.label.text }}</label>
+                                {{ form.city(class="form-control", placeholder="City") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.country.label.text }}</label>
+                                {{ form.country(class="form-control", placeholder="Country") }}
+                            </div>
+                            {{ form.latitude(type="hidden", id="latitude") }}
+                            {{ form.longitude(type="hidden", id="longitude") }}
+                            <div class="col-12">
+                                <small id="geocode-status" class="text-muted"></small>
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.website(class="form-control", placeholder="https://...") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.phone.label.text }}</label>
+                                {{ form.phone(class="form-control", placeholder="Phone number") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.cuisine.label.text }}</label>
+                                {{ form.cuisine(class="form-control", placeholder="e.g. Italian, Japanese") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.rating.label.text }}</label>
+                                {{ form.rating(class="form-control", type="number", min=1, max=5, placeholder="1-5") }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-medium">{{ form.notes.label.text }}</label>
+                                {{ form.notes(class="form-control", rows=3, placeholder="Personal notes, tips, recommendations…") }}
+                            </div>
+                            <div class="col-12 mt-4">
+                                <button type="submit" class="btn btn-primary me-2">
+                                    <i class="fa-solid fa-save me-1"></i> {{ form.submit.label.text }}
+                                </button>
+                                {% if event %}
+                                <a href="/events/{{ event.id }}" class="btn btn-outline-secondary">Cancel</a>
+                                {% else %}
+                                <a href="/restaurants" class="btn btn-outline-secondary">Cancel</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+(function () {
+    const addressEl = document.getElementById('address');
+    const cityEl    = document.getElementById('city');
+    const countryEl = document.getElementById('country');
+    const latEl     = document.getElementById('latitude');
+    const lngEl     = document.getElementById('longitude');
+    const status    = document.getElementById('geocode-status');
+    const form      = addressEl ? addressEl.closest('form') : null;
+    let timer = null;
+
+    function geocode() {
+        const parts = [
+            addressEl ? addressEl.value.trim() : '',
+            cityEl    ? cityEl.value.trim()    : '',
+            countryEl ? countryEl.value.trim() : ''
+        ].filter(Boolean);
+        if (parts.length === 0) return Promise.resolve();
+        status.textContent = 'Detecting location…';
+        status.className = 'text-muted small';
+        return fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(parts.join(', '))}&format=json&limit=1`, {
+            headers: { 'Accept-Language': 'en' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data && data.length > 0) {
+                latEl.value = parseFloat(data[0].lat).toFixed(6);
+                lngEl.value = parseFloat(data[0].lon).toFixed(6);
+                status.textContent = `📍 ${data[0].display_name.split(',').slice(0, 3).join(',')}`;
+                status.className = 'text-success small';
+            } else {
+                status.textContent = 'Location not found.';
+                status.className = 'text-warning small';
+            }
+        })
+        .catch(() => { status.textContent = 'Geocoding failed.'; status.className = 'text-danger small'; });
+    }
+
+    [addressEl, cityEl, countryEl].forEach(el => {
+        if (el) el.addEventListener('blur', () => { clearTimeout(timer); timer = setTimeout(geocode, 800); });
+    });
+
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            if (!latEl.value || !lngEl.value) {
+                e.preventDefault();
+                clearTimeout(timer);
+                geocode().then(() => form.submit());
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

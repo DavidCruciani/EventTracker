@@ -33,23 +33,18 @@ def create_app():
 
     from .home import home_blueprint
     from .account.account import account_blueprint
+    from .tracker.tracker import tracker_blueprint
+    from .tracker.hotel.hotel import hotel_blueprint
+    from .tracker.restaurant.restaurant import restaurant_blueprint
     app.register_blueprint(home_blueprint, url_prefix="/")
     app.register_blueprint(account_blueprint, url_prefix="/account")
+    app.register_blueprint(tracker_blueprint, url_prefix="/")
+    app.register_blueprint(hotel_blueprint, url_prefix="/")
+    app.register_blueprint(restaurant_blueprint, url_prefix="/")
 
     from .api import api_blueprint
     csrf.exempt(api_blueprint)
     app.register_blueprint(api_blueprint)
-
-    @app.context_processor
-    def inject_layout():
-        from flask import session
-        if session.get('ui_version') == 2:
-            layout = 'base_2.html'
-        elif session.get('ui_version') == 3:
-            layout = 'base_3.html'
-        else:
-            layout = 'base.html'
-        return dict(base_layout=layout)
 
     return app
     

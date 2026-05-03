@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/travel">Travel Documents</a></li>
+                    <li class="breadcrumb-item active">{{ title }}</li>
+                </ol>
+            </nav>
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h4 class="fw-bold mb-0">{{ title }}</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label fw-medium">{{ form.title.label.text }}</label>
+                                {{ form.title(class="form-control", placeholder="Document title") }}
+                                {% for error in form.title.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">{{ form.doc_type.label.text }}</label>
+                                {{ form.doc_type(class="form-select") }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-medium">{{ form.event_id.label.text }}</label>
+                                {{ form.event_id(class="form-select") }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-medium">{{ form.content.label.text }}</label>
+                                {{ form.content(class="form-control", rows=8, placeholder="Document content, notes, or pre-signed text") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.valid_from.label.text }}</label>
+                                {{ form.valid_from(class="form-control", type="date") }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">{{ form.valid_to.label.text }}</label>
+                                {{ form.valid_to(class="form-control", type="date") }}
+                            </div>
+                            <div class="col-12 mt-4">
+                                <button type="submit" class="btn btn-primary me-2">
+                                    <i class="fa-solid fa-save me-1"></i> {{ form.submit.label.text }}
+                                </button>
+                                <a href="/travel" class="btn btn-outline-secondary">Cancel</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

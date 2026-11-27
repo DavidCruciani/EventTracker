@@ -43,6 +43,7 @@ class User(UserMixin, db.Model):
     api_key = db.Column(db.String(60), index=True)
 
     # Relationships
+    research_worker = db.relationship("ResearchWorker", uselist=False, cascade="all, delete-orphan")
     events_created = db.relationship('Event', backref='creator', lazy=True, foreign_keys='Event.created_by')
     submissions = db.relationship('Submission', backref='user', lazy=True)
     attendances = db.relationship('UserEvent', backref='user', lazy=True)
@@ -89,6 +90,12 @@ class User(UserMixin, db.Model):
             "admin": self.admin,
             "team_id": self.team_id
         }
+
+
+class ResearchWorker(db.Model):
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    port = db.Column(db.Integer, unique=True, nullable=False)
+    token = db.Column(db.String(44), nullable=False)
 
 
 class AnonymousUser(AnonymousUserMixin):

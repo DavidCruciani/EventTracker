@@ -57,6 +57,32 @@
                             </tr>
                         </table>
                     </div>
+                    <section id="research-worker" class="border-top pt-3 mt-3">
+                        <h3 class="h5">Laptop research worker</h3>
+                        {% set worker = user.research_worker %}
+                        {% if worker %}
+                        <p>Codex and Claude lookups for your account use your laptop. Your assigned server port is <strong>{{ worker.port }}</strong>.</p>
+                        <details class="mb-3">
+                            <summary>Show pairing details</summary>
+                            <p class="mt-2">In your laptop checkout, start the worker with your private token.</p>
+                            <pre>export RESEARCH_WORKER_TOKEN='{{ worker.token }}'
+env/bin/python research_worker.py</pre>
+                            <p>In another laptop terminal, open this tunnel using your SSH destination.</p>
+                            <pre>ssh -NT -o ExitOnForwardFailure=yes -R 127.0.0.1:{{ worker.port }}:127.0.0.1:7010 user@server</pre>
+                        </details>
+                        {% else %}
+                        <p>Codex and Claude lookups currently run on the server. Pair your laptop to use your own CLI login.</p>
+                        {% endif %}
+                        <form method="post" action="{{ url_for('account.manage_research_worker') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            {% if worker %}
+                            <button class="btn btn-sm btn-outline-primary" name="action" value="replace">Replace pairing</button>
+                            <button class="btn btn-sm btn-outline-secondary" name="action" value="disconnect">Disconnect laptop</button>
+                            {% else %}
+                            <button class="btn btn-sm btn-outline-primary" name="action" value="pair">Pair my laptop</button>
+                            {% endif %}
+                        </form>
+                    </section>
                     <div class="text-end mt-4">
                         <a class="btn btn-primary" href="{{ url_for('account.edit_user_by_id', user_id=current_user.id) }}">
                             <i class="fas fa-edit me-2"></i>Edit Profile

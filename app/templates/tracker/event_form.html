@@ -21,7 +21,8 @@
                         Update the dates and any other details for the new edition.
                     </div>
                     {% endif %}
-                    <form method="POST">
+                    {% include "tracker/conference_lookup.html" %}
+                    <form method="POST" id="event-form">
                         {{ form.hidden_tag() }}
                         <div class="row g-3">
                             <div class="col-12">
@@ -110,6 +111,7 @@
 {% endblock %}
 
 {% block script %}
+<script type="module" src="{{ url_for('static', filename='js/conference-lookup.js') }}"></script>
 <script>
 (function () {
     const addressEl = document.getElementById('address');

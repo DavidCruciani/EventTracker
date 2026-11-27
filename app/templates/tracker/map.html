@@ -87,6 +87,12 @@ window.addEventListener('load', function () {
     let allData   = { events: [], hotels: [], restaurants: [] };
     let filterMode = 'all';
 
+    function escapeHtmlText(value) {
+        const element = document.createElement('span');
+        element.textContent = value;
+        return element.innerHTML;
+    }
+
     function makeIcon(color, shape) {
         const radius = shape === 'circle' ? '50%' : '3px';
         return L.divIcon({
@@ -125,8 +131,8 @@ window.addEventListener('load', function () {
                     `<span style="background:${t.color};color:white;padding:2px 6px;border-radius:4px;font-size:11px;">${t.name}</span>`
                 ).join(' ');
                 L.marker([ev.latitude, ev.longitude], { icon }).bindPopup(
-                    `<strong><a href="${ev.url}">${ev.name}</a></strong><br>
-                     <i class="fa-solid fa-location-dot"></i> ${[ev.city, ev.country].filter(Boolean).join(', ')}<br>
+                    `<strong><a href="${ev.url}">${escapeHtmlText(ev.name)}</a></strong><br>
+                     <i class="fa-solid fa-location-dot"></i> ${escapeHtmlText([ev.city, ev.country].filter(Boolean).join(', '))}<br>
                      ${ev.start_date || ''}<br>${tags}`
                 ).addTo(layerEvents);
             });

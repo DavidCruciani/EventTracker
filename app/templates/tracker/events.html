@@ -6,9 +6,12 @@
             <h2 class="fw-bold mb-1">Events</h2>
             <p class="text-muted mb-0">Browse and manage conferences, trainings & events</p>
         </div>
-        <a href="/events/add" class="btn btn-primary">
-            <i class="fa-solid fa-plus me-1"></i> New Event
-        </a>
+        <div class="d-flex flex-wrap justify-content-end gap-2">
+            <a href="{{ url_for('tracker.event_import') }}" class="btn btn-outline-primary">Import Events</a>
+            <a href="{{ url_for('tracker.add_event') }}" class="btn btn-primary">
+                <i class="fa-solid fa-plus me-1"></i> New Event
+            </a>
+        </div>
     </div>
 
     <!-- Filters -->

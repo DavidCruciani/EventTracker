@@ -1,5 +1,11 @@
-from ..db_class.db import User
-from flask import Blueprint, render_template, redirect, url_for, request, flash
+import secrets
+
+from cryptography.fernet import Fernet
+from sqlalchemy.exc import IntegrityError
+
+from .. import db
+from ..db_class.db import ResearchWorker, User
+from flask import Blueprint, render_template, redirect, url_for, request, flash, make_response
 from .form import AddNewUserForm, LoginForm, EditUserForm
 from flask_login import (
     current_user,
@@ -21,7 +27,45 @@ account_blueprint = Blueprint(
 @account_blueprint.route("/")
 @login_required
 def index():
-    return render_template("account/account_index.html", user=current_user)
+    response = make_response(render_template("account/account_index.html", user=current_user))
+    response.cache_control.no_store = True
+    return response
+
+
+@account_blueprint.post("/research-worker")
+@login_required
+def manage_research_worker():
+    action = request.form.get("action")
+    if action == "disconnect":
+        if current_user.research_worker:
+            db.session.delete(current_user.research_worker)
+            db.session.commit()
+        flash("Laptop disconnected.", "success")
+    elif action in ("pair", "replace"):
+        for _ in range(5):
+            worker = current_user.research_worker
+            if action == "pair" and worker:
+                break
+            if worker is None:
+                worker = ResearchWorker(user_id=current_user.id)
+                db.session.add(worker)
+            port = 20000 + secrets.randbelow(12000)
+            if port == worker.port:
+                continue
+            worker.port = port
+            worker.token = Fernet.generate_key().decode("ascii")
+            try:
+                db.session.commit()
+                flash("Use your pairing details below to connect the laptop.", "success")
+                break
+            except IntegrityError:
+                # Concurrent pairings may claim the same port or account.
+                db.session.rollback()
+        else:
+            flash("Could not assign a tunnel port. Please try again.", "error")
+    else:
+        return {"error": "Unknown pairing action."}, 400
+    return redirect(url_for("account.index", _anchor="research-worker"))
 
 
 @account_blueprint.route("/edit")

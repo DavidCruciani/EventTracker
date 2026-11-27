@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+    <a href="{{ url_for('tracker.events') }}" class="text-decoration-none">← Events</a>
+    <h2 class="fw-bold mt-2 mb-3">Import Events</h2>
+    {% if error %}
+    <p class="alert alert-danger" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <form action="{{ url_for('tracker.event_import') }}" method="post" id="event-research-form" class="card shadow-sm mb-4"
+          data-continue-url="{{ url_for('tracker.continue_event_import') }}">
+        <div class="card-body">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="event-urls" class="form-label fw-semibold">Starting URLs</label>
+            <textarea id="event-urls" name="urls" class="form-control" rows="3" aria-describedby="event-urls-help" required>{{ urls|default('') }}</textarea>
+            <p id="event-urls-help" class="form-text mb-3">
+                Enter up to five public GitHub or website URLs, one per line. The selected provider follows event links to find dates, venues and calls for proposals.
+            </p>
+            <label for="event-provider" class="form-label">Research provider</label>
+            <select id="event-provider" name="provider" class="form-select mb-3">
+                <option value="codex"{% if provider|default('codex') == 'codex' %} selected{% endif %}>Codex</option>
+                <option value="claude"{% if provider == 'claude' %} selected{% endif %}>Claude</option>
+            </select>
+            <label for="event-focus" class="form-label">Search filter <span class="text-muted">(optional)</span></label>
+            <input id="event-focus" name="focus" class="form-control mb-3" type="text" maxlength="500"
+                   value="{{ focus|default('') }}" placeholder="e.g. Security conferences in Europe in 2027">
+            <button class="btn btn-primary" type="submit">Find events</button>
+            <button class="btn btn-outline-primary" type="button" id="find-all-events" hidden>Find all events</button>
+            <p id="event-research-status" class="small text-muted mt-2 mb-0" role="status"></p>
+        </div>
+    </form>
+
+    <div id="event-import-activity" class="alert alert-info" hidden>
+        <p id="event-import-progress" class="mb-0" role="status"></p>
+        <button type="button" id="stop-event-research" class="btn btn-outline-secondary btn-sm mt-2" hidden>Stop after this batch</button>
+    </div>
+    {% include "tracker/event_import_review.html" %}
+</div>
+{% endblock %}
+{% block script %}
+{{ super() }}
+<script src="{{ url_for('static', filename='js/event-import.js') }}" defer></script>
+{% endblock %}

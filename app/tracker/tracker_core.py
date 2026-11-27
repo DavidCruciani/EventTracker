@@ -92,8 +92,8 @@ def get_cfp_reminders(user_id):
         Event.cfp_deadline >= today
     ).all()
 
-def create_event(data, user_id=None):
-    event = Event(
+def _event_values(data, user_id):
+    return dict(
         name=data['name'],
         description=data.get('description'),
         address=data.get('address'),
@@ -111,6 +111,10 @@ def create_event(data, user_id=None):
         longitude=data.get('longitude') or None,
         created_by=user_id
     )
+
+
+def create_event(data, user_id=None):
+    event = Event(**_event_values(data, user_id))
     # Handle tags
     tag_ids = data.get('tag_ids', [])
     if tag_ids:
@@ -120,6 +124,24 @@ def create_event(data, user_id=None):
     db.session.add(event)
     db.session.commit()
     return event
+
+
+def import_events(events, user_id):
+    added = 0
+    table = Event.__table__
+    for data in events:
+        values = _event_values(data, user_id)
+        existing = db.select(Event.id).where(Event.name == values['name'], Event.start_date == values['start_date'])
+        if values['start_date'] is None:
+            existing = existing.where(Event.website == values['website'])
+
+        # SQLite serializes writers, so checking and inserting in one statement also handles retries.
+        row = db.select(*(db.literal(value, type_=table.c[field].type) for field, value in values.items()))
+        result = db.session.execute(table.insert().from_select(list(values), row.where(~existing.exists())))
+        added += result.rowcount
+    db.session.commit()
+    return added
+
 
 def edit_event(event_id, data, user_id=None):
     event = db.session.get(Event, event_id)

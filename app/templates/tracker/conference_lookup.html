@@ -1,0 +1,26 @@
+<details class="border rounded p-3 mb-4" id="conference-lookup">
+    <summary class="fw-semibold">Look up a conference</summary>
+    <form class="mt-3" action="{{ url_for('tracker.research_conference') }}" method="post">
+        <label for="research-mode" class="form-label">Research provider</label>
+        <select id="research-mode" name="mode" class="form-select mb-3">
+            <option value="codex">Codex</option>
+            <option value="claude">Claude</option>
+            <option value="codex-qwen">Codex web research + local Qwen extraction</option>
+            <option value="claude-qwen">Claude web research + local Qwen extraction</option>
+            <option value="ollama">Ollama web tools + local Qwen extraction</option>
+        </select>
+        <p class="small">Codex and Claude run on {{ 'your paired laptop' if current_user.research_worker else 'the server' }}.
+            <a href="{{ url_for('account.index', _anchor='research-worker') }}">Manage laptop pairing</a>
+        </p>
+        <label for="conference-query" class="form-label">Which conference should we look up?</label>
+        <div class="input-group">
+            <input id="conference-query" name="query" class="form-control" type="search"
+                   placeholder="e.g. Find the dates and CFP deadline for the next FOSDEM" minlength="2" maxlength="2048" required>
+            <button class="btn btn-outline-primary" type="submit">Research conference</button>
+        </div>
+        <small class="text-muted">Review the sources before applying suggestions.</small>
+    </form>
+    <p class="small mt-2 mb-0" role="status" aria-live="polite"></p>
+    <div class="list-group mt-2" data-results></div>
+    <button type="button" class="btn btn-primary btn-sm mt-2" data-apply hidden>Apply selected fields</button>
+</details>

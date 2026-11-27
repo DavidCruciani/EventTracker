@@ -65,7 +65,7 @@
     <div class="main-content flex-grow-1" id="main-container">
         {% include 'macros/_flashes.html' %}
         <div aria-live="polite" aria-atomic="true">
-            <div class="toast-container top-0 end-0 p-3" style="position: fixed; z-index: 1080;">
+            <div id="app-toasts" class="toast-container top-0 end-0 p-3" style="position: fixed; z-index: 1080;">
                 <template v-if="message_list">
                     <template v-for="message in message_list" v-key="message.id">
                         <div :id="`liveToast-${message.id}`" :class="`toast bg-${message.toast_class}`"
@@ -93,7 +93,7 @@
         createApp({
             delimiters: ['[[', ']]'],
             setup() { return { message_list }; }
-        }).mount('#main-container')
+        }).mount('#app-toasts')
     </script>
     {% endblock %}
     <script>

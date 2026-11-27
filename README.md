@@ -1,51 +1,41 @@
-# P'tit Crolle
+# EventTracker
 
-<img title="MarkText logo" src="https://github.com/DavidCruciani/ptit-crolle/blob/main/doc/crolle.png?raw=true" alt="Alt text" width="388" data-align="center">
+EventTracker helps a team plan conference attendance. Use it to keep track of event dates and calls for papers (CFPs), record who is going, and keep submissions, places to stay, and travel notes together.
 
-Flask application template
+## Run locally
 
-## What's in ?
+From the repository root, create a Python virtual environment and install the dependencies. Python 3.12 works with this checkout.
 
-- Vuejs3
-
-- Blueprints
-
-- Flask-Login
-
-- Flask-SQLAlchemy for databases
-
-- Flask-WTF for forms
-
-- Flask-session for sessions
-
-- Some roles are already created
-
-## Installation
-
-**It is strongly recommended to use a virtual environment**
-
-If you want to know more about virtual environments, [python has you covered](https://docs.python.org/3/tutorial/venv.html)
-
-```bash
-pip install -r requirements.txt
-python3 app.py -i                            ## Initialize db
+```sh
+python3 -m venv env
+. env/bin/activate
+python -m pip install -r requirements.txt
+cp -n config.py.default config.py
+python -c 'import secrets; print(secrets.token_hex(32))'
 ```
 
-## Config
+Paste the generated value into `Config.SECRET_KEY` in `config.py`. The default development settings listen on `127.0.0.1:7009` and store events, accounts, and sessions in `instance/eventtracker.sqlite`.
 
-Edit `config.py`
+For a **new database**, run the initializer once. It creates the tables, six event tags, and an administrator account.
 
-- `SECRET_KEY`: Secret key for the app
+```sh
+python app.py -i
+```
 
-- `FLASK_URL` : url for the instance
+Start the development server with the virtual environment active. If you already have an initialized database, start here on subsequent runs.
 
-- `FLASK_PORT`: port for the instance
-
-## Launch
-
-```bash
+```sh
 ./launch.sh -l
 ```
+
+Open [EventTracker](http://127.0.0.1:7009). Sign in with `admin@admin.admin` and the initial password `admin`. Open your name in the sidebar, select **Edit Profile**, and change the password. Administrators can create additional accounts from **Users**.
+
+## Plan an event
+
+1. Open **Events → New Event**. Enter the dates and location. Add a CFP deadline if you plan to submit a talk. For a returning conference, open its previous event and choose **New Edition** to link the two.
+2. Open the event and select **Register** to include it in your own attendance statistics. **Calendar** shows dated events and can include CFP deadlines. **Map** shows events, hotels, and restaurants that have coordinates.
+3. Use **Submissions** to record a talk against an event and update its status. Use **Travel Prep** to record bookings, insurance, and validity dates. Hotels and restaurants can be associated with an event.
+4. Open **Statistics** to compare all events with your registered events by year. Select **Table** on the chart for the counts behind the bars. Travel days count the inclusive duration of registered events starting in the current year.
 
 ## Import events from websites
 
@@ -96,9 +86,26 @@ FLASKENV=development flask --app 'app:create_app()' init-research-workers
 
 Restart EventTracker. Remove the old global `RESEARCH_WORKER_TOKEN` and `RESEARCH_WORKER_PORT` from the server configuration or environment. Each user who previously shared that worker should create a personal pairing.
 
-1. On your laptop, use the same EventTracker version as the server and install the Python requirements as in **Installation**. Sign in to the CLI you use. Check with `codex login status` or `claude auth status`.
+1. On your laptop, use the same EventTracker version as the server and install the Python requirements as in **Run locally**. Sign in to the CLI you use. Check with `codex login status` or `claude auth status`.
 2. Sign in to EventTracker, open **Account → Laptop research worker**, and choose **Pair my laptop**. Under **Show pairing details**, copy the two commands to start the worker in your laptop checkout. The first sets your personal token in the laptop environment.
 3. In another laptop terminal, run the SSH command from the same pairing details. Replace `user@server` with your usual SSH destination. Leave your browser’s existing SSH forward running. The reverse forward connects your assigned port on the server to `127.0.0.1:7010` on your laptop. The SSH server must allow remote forwarding and share its loopback network with EventTracker.
 4. Keep the laptop awake with the worker and tunnel running. In the event form, select **Codex** or **Claude** for the entire lookup. Either **+ local Qwen extraction** option sends the laptop’s web excerpts to the server’s configured `OLLAMA_BASE_URL`.
 
 A disconnected tunnel produces an error for its owner. **Replace pairing** issues a new token and port if a token is lost or a port is occupied. Stop the old tunnel and worker and run the updated commands. **Disconnect laptop** removes the pairing and restores server CLI lookups for your account.
+
+## API
+
+The signed-in account page displays your API key. Use it in the `X-API-KEY` header. To list upcoming events from a local instance, set `EVENTTRACKER_API_KEY` in your shell and run:
+
+```sh
+curl --fail --header "X-API-KEY: $EVENTTRACKER_API_KEY" \
+  'http://127.0.0.1:7009/api/tracker/events?upcoming=1'
+```
+
+Browse the interactive endpoint reference on a running instance. [Local API reference](http://127.0.0.1:7009/api/)
+
+## Development
+
+The Flask application factory lives in `app/__init__.py`. Account routes live in `app/account/`, event and travel routes in `app/tracker/`, and SQLAlchemy models in `app/db_class/db.py`. Jinja renders the HTML. Vue powers the interactive views.
+
+The dashboard and Statistics page use locally bundled Vitrine components. Running EventTracker requires no frontend build. The integration guide covers the data bindings, asset updates, and browser checks. [Vitrine integration guide](doc/vitrine.md)

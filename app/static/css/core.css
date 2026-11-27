@@ -690,44 +690,6 @@ footer {
 }
 
 
-/*------------------------------------------STAT_CARDS------------------------------------------*/
-
-.stat-card {
-  background: var(--bg-floating);
-  border: 1px solid var(--card-border);
-  border-radius: 0.75rem;
-  padding: 1.25rem;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-}
-
-.stat-card .stat-icon {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 0.625rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-}
-
-.stat-card .stat-value {
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1;
-  margin-top: 0.75rem;
-}
-
-.stat-card .stat-label {
-  font-size: 0.8rem;
-  color: var(--sidebar-text);
-  margin-top: 0.25rem;
-}
-
 /*------------------------------------------EVENT_CARDS------------------------------------------*/
 
 .event-card {

@@ -11,52 +11,9 @@
         </a>
     </div>
 
-    <!-- Quick Stats -->
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-3">
-            <div class="stat-card">
-                <div class="stat-icon bg-primary bg-opacity-10 text-primary">
-                    <i class="fa-solid fa-calendar-days"></i>
-                </div>
-                <div>
-                    <div class="stat-value" v-text="stats.events_upcoming ?? '-'"></div>
-                    <div class="stat-label">Upcoming</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="stat-card">
-                <div class="stat-icon bg-success bg-opacity-10 text-success">
-                    <i class="fa-solid fa-check-circle"></i>
-                </div>
-                <div>
-                    <div class="stat-value" v-text="stats.events_attended ?? '-'"></div>
-                    <div class="stat-label">Attended</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="stat-card">
-                <div class="stat-icon bg-warning bg-opacity-10 text-warning">
-                    <i class="fa-solid fa-paper-plane"></i>
-                </div>
-                <div>
-                    <div class="stat-value" v-text="stats.submissions ?? '-'"></div>
-                    <div class="stat-label">Submissions</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="stat-card">
-                <div class="stat-icon bg-info bg-opacity-10 text-info">
-                    <i class="fa-solid fa-plane"></i>
-                </div>
-                <div>
-                    <div class="stat-value" v-text="stats.days_on_travel ?? '-'"></div>
-                    <div class="stat-label">Travel Days</div>
-                </div>
-            </div>
-        </div>
+    <div class="mb-4" aria-label="Personal statistics">
+        <vt-stats v-if="figures" :data.prop="figures"></vt-stats>
+        <p v-else class="text-muted" role="status" v-text="statsStatus"></p>
     </div>
 
     <div class="row g-4">
@@ -151,40 +108,47 @@
 
 {% block script %}
 <script type="module">
-    const { createApp, ref, onMounted } = Vue;
-    import { message_list, create_message } from '/static/js/toaster.js';
+    import { createStatisticsApp, fetchTrackerData } from '/static/js/statistics.js';
+    import { message_list } from '/static/js/toaster.js';
 
-    createApp({
+    const { ref, onMounted } = Vue;
+    createStatisticsApp({
         delimiters: ['[[', ']]'],
         setup() {
-            const stats = ref({});
+            const figures = ref(null);
+            const statsStatus = ref('Loading statistics…');
             const upcoming_events = ref([]);
             const cfp_events = ref([]);
-            const api_key = '{{ current_user.api_key }}';
-
-            async function fetchData(url) {
-                const res = await fetch(url, { headers: { 'X-API-KEY': api_key } });
-                return res.json();
-            }
+            const apiKey = {{ current_user.api_key | tojson }};
 
             onMounted(async () => {
                 try {
-                    const [statsData, eventsData] = await Promise.all([
-                        fetchData('/api/tracker/stats'),
-                        fetchData('/api/tracker/events?upcoming=1&per_page=5'),
-                    ]);
-                    stats.value = statsData;
-                    upcoming_events.value = eventsData.events || [];
-
-                    // Get events with open CFPs
-                    const allEvents = await fetchData('/api/tracker/events?per_page=100');
-                    cfp_events.value = (allEvents.events || []).filter(e => e.cfp_is_open).slice(0, 5);
-                } catch(e) {
-                    console.error('Dashboard fetch error:', e);
+                    const stats = await fetchTrackerData('/api/tracker/stats', apiKey);
+                    figures.value = [
+                        { label: 'Upcoming', value: stats.events_upcoming },
+                        { label: 'Attended', value: stats.events_attended },
+                        { label: 'Submissions', value: stats.submissions },
+                        { label: 'Travel Days', value: stats.days_on_travel },
+                    ];
+                } catch {
+                    statsStatus.value = 'Statistics could not be loaded.';
                 }
             });
 
-            return { message_list, stats, upcoming_events, cfp_events };
+            onMounted(async () => {
+                try {
+                    const [upcoming, all] = await Promise.all([
+                        fetchTrackerData('/api/tracker/events?upcoming=1&per_page=5', apiKey),
+                        fetchTrackerData('/api/tracker/events?per_page=100', apiKey),
+                    ]);
+                    upcoming_events.value = upcoming.events || [];
+                    cfp_events.value = (all.events || []).filter(event => event.cfp_is_open).slice(0, 5);
+                } catch (error) {
+                    console.error('Dashboard events could not be loaded', error);
+                }
+            });
+
+            return { message_list, figures, statsStatus, upcoming_events, cfp_events };
         }
     }).mount('#main-container');
 </script>

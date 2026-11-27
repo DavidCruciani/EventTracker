@@ -1,12 +1,11 @@
-{% import 'macros/form_macros.html' as f %}
 <!DOCTYPE html>
-<html lang="fr" data-bs-theme="light">
+<html lang="en" data-bs-theme="light">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>P'tit Crolle - Login</title>
-    <link rel="icon" href="{{ url_for('static',filename='image/crolle.png') }}">
+    <title>Sign in · EventTracker</title>
+    <link rel="icon" href="{{ url_for('static',filename='image/eventtracker.svg') }}">
     <script>
         (function () {
             const savedTheme = localStorage.getItem('theme') || 'light';
@@ -30,8 +29,8 @@
             {{ form.hidden_tag() }}
 
             <div class="text-center mb-4">
-                <img src="{{ url_for('static',filename='image/crolle.png') }}" height="80" alt="P'tit Crolle Logo" />
-                <h1 class="h3 mb-3 fw-bold italic"><i>P'tit Crolle</i></h1>
+                <img src="{{ url_for('static',filename='image/eventtracker.svg') }}" width="56" height="56" alt="" />
+                <h1 class="h3 mb-3 fw-bold">EventTracker</h1>
             </div>
 
             <div class="form-floating mb-3">
@@ -60,7 +59,6 @@
                 Sign in
             </button>
 
-            <p class="mt-4 mb-0 text-muted text-center small">&copy; P'tit Crolle 2026</p>
         </form>
     </main>
 </body>
